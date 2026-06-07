@@ -5,6 +5,7 @@ import numpy as np
 
 ap = argparse.ArgumentParser()
 ap.add_argument("-i","--image",help="path to image",required=True)
+ap.add_argument("-c","--cutoff",required=False,help="set cutoff value or leave blank for auto.")
 args=vars(ap.parse_args())
 
 image = cv2.imread(args["image"])
@@ -20,13 +21,23 @@ corners = [
 ]
 background_brightness = np.mean(corners)
 
+#set thresh binary method
 if background_brightness > 127:
     thresh_rule = cv2.THRESH_BINARY_INV 
 else: 
     thresh_rule = cv2.THRESH_BINARY 
 
+cutoff = 0
+try: 
+    if args["cutoff"]:
+        cutoff = int(args["cutoff"])
+    else: 
+        thresh_rule = thresh_rule | cv2.THRESH_OTSU
+except ValueError:
+    print("only int values are excepted as cutoff values")
+
 # optional : use otsu's method to dynamically set cutoff number
-thresh = cv2.threshold(blurred_image, 60, 255, cv2.THRESH_BINARY)[1]
+thresh = cv2.threshold(blurred_image, cutoff, 255, thresh_rule)[1]
 
 contours = cv2.findContours(thresh.copy(),cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_SIMPLE)
 contours = imutils.grab_contours(contours)
